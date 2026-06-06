@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width,
+          initial-scale=1.0">
+    <title>Loan Application</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="container">
+
+        <div class="header">
+            <h1>🏦 EWP Loan Application</h1>
+            <p>Apply for your loan quickly!</p>
+        </div>
+
+        <div class="nav">
+            <a href="index.html"
+               class="nav-btn active">
+               Apply for Loan
+            </a>
+            <a href="check.html"
+               class="nav-btn">
+               Check Application
+            </a>
+        </div>
+
+        <div class="card">
+            <h2>📝 Loan Application Form</h2>
+
+            <div id="successMsg"
+                 class="success-msg hidden">
+                <h3>🎉 Thank You!</h3>
+                <p>Your application submitted!</p>
+                <p>Your Application ID is:
+                   <span id="appId"
+                         class="highlight">
+                   </span>
+                </p>
+                <p>Save this ID to check status!</p>
+            </div>
+
+            <div id="errorMsg"
+                 class="error-msg hidden">
+                <p id="errorText"></p>
+            </div>
+
+            <form id="loanForm">
+
+                <div class="form-group">
+                    <label>👤 Full Name</label>
+                    <input
+                        type="text"
+                        id="name"
+                        placeholder="Enter your full name"
+                        required>
+                </div>
+
+                <div class="form-group">
+                    <label>📱 Phone Number</label>
+                    <input
+                        type="tel"
+                        id="phone"
+                        placeholder="Enter 10 digit phone"
+                        maxlength="10"
+                        required>
+                </div>
+
+                <div class="form-group">
+                    <label>🏦 Bank Account Number</label>
+                    <input
+                        type="text"
+                        id="bankAccount"
+                        placeholder="Enter bank account number"
+                        required>
+                </div>
+
+                <div class="form-group">
+                    <label>💰 Loan Amount (₹)</label>
+                    <input
+                        type="number"
+                        id="loanAmount"
+                        placeholder="Enter loan amount"
+                        min="1000"
+                        required>
+                </div>
+
+                <button
+                    type="submit"
+                    class="submit-btn"
+                    id="submitBtn">
+                    Submit Application 🚀
+                </button>
+
+            </form>
+        </div>
+
+        <div class="footer">
+            <p>EWP Loan System — K8s Practice Project</p>
+        </div>
+
+    </div>
+
+    <script>
+        // Smart API URL
+        // Works on localhost AND on EC2/Kubernetes!
+        const API_URL = window.location.hostname === 'localhost'
+            ? 'http://localhost:5000'
+            : `http://${window.location.hostname}:30500`;
+
+        console.log('API URL:', API_URL);
+
+        document
+        .getElementById('loanForm')
+        .addEventListener('submit', async function(e) {
+
+            e.preventDefault();
+
+            const name = document
+                .getElementById('name').value.trim();
+            const phone = document
+                .getElementById('phone').value.trim();
+            const bankAccount = document
+                .getElementById('bankAccount').value.trim();
+            const loanAmount = document
+                .getElementById('loanAmount').value;
+
+            if (phone.length !== 10) {
+                showError('Phone must be 10 digits!');
+                return;
+            }
+
+            if (loanAmount < 1000) {
+                showError('Minimum loan is ₹1000!');
+                return;
+            }
+
+            const btn = document
+                .getElementById('submitBtn');
+            btn.disabled = true;
+            btn.textContent = 'Submitting...';
+
+            try {
+                const response = await fetch(
+                    `${API_URL}/api/apply`,
+                    {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            name,
+                            phone,
+                            bankAccount,
+                            loanAmount
+                        })
+                    }
+                );
+
+                const data = await response.json();
+
+                if (data.success) {
+                    document
+                        .getElementById('loanForm')
+                        .classList.add('hidden');
+
+                    document
+                        .getElementById('appId')
+                        .textContent = data.applicationId;
+
+                    document
+                        .getElementById('successMsg')
+                        .classList.remove('hidden');
+                } else {
+                    showError(data.message);
+                    btn.disabled = false;
+                    btn.textContent = 'Submit Application 🚀';
+                }
+
+            } catch (err) {
+                showError('Cannot connect to server!');
+                btn.disabled = false;
+                btn.textContent = 'Submit Application 🚀';
+            }
+        });
+
+        function showError(message) {
+            const errorDiv = document
+                .getElementById('errorMsg');
+            document
+                .getElementById('errorText')
+                .textContent = message;
+            errorDiv.classList.remove('hidden');
+            setTimeout(() => {
+                errorDiv.classList.add('hidden');
+            }, 3000);
+        }
+    </script>
+
+</body>
+</html>

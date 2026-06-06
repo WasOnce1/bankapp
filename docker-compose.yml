@@ -1,0 +1,58 @@
+version: '3.8'
+
+services:
+
+  mysql:
+    image: mysql:8.0
+    container_name: loan-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: password123
+      MYSQL_DATABASE: loanapp
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - loan-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 10s
+      retries: 5
+      interval: 10s
+
+  backend:
+    build: ./backend
+    container_name: loan-backend
+    ports:
+      - "5000:5000"
+    environment:
+      DB_HOST: mysql
+      DB_USER: root
+      DB_PASSWORD: password123
+      DB_NAME: loanapp
+      PORT: 5000
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - loan-network
+    restart: always
+
+  frontend:
+    build: ./frontend
+    container_name: loan-frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    networks:
+      - loan-network
+    restart: always
+
+volumes:
+  mysql-data:
+
+networks:
+  loan-network:
+    driver: bridge
